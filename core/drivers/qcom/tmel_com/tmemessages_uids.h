@@ -221,7 +221,8 @@
 #define TME_MSG_CDUMP			0x0D /* TME-L Crashdump */
 #define TME_MSG_SCP			0x0E /* SCP (SCP11a, SCP03) related */
 #define TME_MSG_UWB_KD			0x0F /* UWB Key Derivation services */
-#define TME_MSG_TIMETEST		0x10 /* Performance Framework*/
+#define TME_MSG_TIMETEST		0x10 /* Performance Framework */
+#define TME_MSG_BCC			0x11 /* BCC (Bootloader Certificate Chain) */
 
 /* Test use-cases */
 #define TME_MSG_LOOPBACK_TEST		0xFF
@@ -435,6 +436,12 @@
 #define TME_ACTION_UWB_FIRA_TMEPHYSTSINDEX		0x08
 #define TME_ACTION_UWB_FIRA_TMESECDERIVEDAUTHENTICATION 0x09
 #define TME_ACTION_UWB_FIRA_TMESECMASKINGKEY		0x0A
+
+/*
+ * Action ID's for TME_MSG_BCC
+ */
+#define TME_ACTION_BCC_GENERATE_CERTIFICATE		0x00
+#define TME_ACTION_BCC_GET_CERTIFICATE			0x01
 
 /*
  * Action ID's for TME_MSG_TIMETEST
@@ -2477,6 +2484,31 @@
 		TME_MSG_CREATE_PARAM_ID_5(TME_MSG_PARAM_TYPE_VAL, \
 			TME_MSG_PARAM_TYPE_VAL, \
 			TME_MSG_PARAM_TYPE_VAL, \
+			TME_MSG_PARAM_TYPE_VAL)
+
+/*
+ *  UID's & PARAM_ID's for TME_MSG_BCC
+ */
+/*
+ * Generate BCC Certificate
+ * @param_id (status)
+ */
+#define TME_MSG_UID_BCC_GENERATE_CERTIFICATE \
+		TME_MSG_UID_CREATE(TME_MSG_BCC, \
+		TME_ACTION_BCC_GENERATE_CERTIFICATE)
+#define TME_MSG_UID_BCC_GENERATE_CERTIFICATE_PARAM_ID \
+		TME_MSG_CREATE_PARAM_ID_1(TME_MSG_PARAM_TYPE_VAL)
+
+/*
+ * Get BCC Certificate
+ * @param_id (status, bccCert, cdiKeyIdSlot)
+ */
+#define TME_MSG_UID_BCC_GET_CERTIFICATE \
+		TME_MSG_UID_CREATE(TME_MSG_BCC, \
+		TME_ACTION_BCC_GET_CERTIFICATE)
+#define TME_MSG_UID_BCC_GET_CERTIFICATE_PARAM_ID \
+		TME_MSG_CREATE_PARAM_ID_3(TME_MSG_PARAM_TYPE_VAL, \
+			TME_MSG_PARAM_TYPE_BUF_OUT, \
 			TME_MSG_PARAM_TYPE_VAL)
 
 #endif /* TMEMESSAGESUIDS_H */
