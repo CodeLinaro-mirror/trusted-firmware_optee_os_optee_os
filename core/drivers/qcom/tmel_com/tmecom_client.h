@@ -14,7 +14,11 @@
 /*
  * Default timeout for blocking calls (1 second in microseconds)
  */
+#if defined(CFG_QCOM_RUMI_PLATFORM)
+#define TMECOM_DEFAULT_TIMEOUT 10000000
+#else
 #define TMECOM_DEFAULT_TIMEOUT 1000000
+#endif
 
 /*
  * TME Status codes returned in message response fields
