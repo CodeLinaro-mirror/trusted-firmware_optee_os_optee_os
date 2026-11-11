@@ -63,6 +63,13 @@ CFG_QCOM_SEC_WDOG ?= y
 # APSS_WDT_TMR2_BASE base address
 CFG_APSS_WDT_BASE ?= 0xF411000
 
+# DICE Configuration
+CFG_QCOM_TMEL_DICE ?= y
+
+ifeq ($(CFG_QCOM_TMEL_DICE),y)
+$(call force,CFG_QCOM_DICE_PTA,y)
+endif
+
 # Watchdog register offset
 CFG_WDOG_RESET_REG_OFFSET ?= 0x4
 
