@@ -12,6 +12,7 @@
 #define NON_SEC_WDOG_BITE_INT_ID	0x136u
 #define XPU_VIOLATION_INT_ID		0xB1u
 #define RESET_SGI_INT_ID		0xFu
+#define CPU_WAKEUP_SGI_INT_ID		0x8u
 
 /* NOC Interrupt IDs */
 #define C1_NOC_ERROR_INT_ID		0x3Bu

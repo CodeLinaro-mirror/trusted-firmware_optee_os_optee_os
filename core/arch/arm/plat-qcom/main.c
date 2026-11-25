@@ -125,6 +125,29 @@ static void register_el3_delegated_interrupts(itr_handler_t handler)
 		     el3_delegated_interrupts[i]);
 	}
 }
+
+/*
+ * CPU wake-up SGI handler.
+ *
+ * The SGI is raised by EL3 only to bring a collapsed core out of power
+ * collapse. Nothing has to run here. Returning ITRR_HANDLED 
+ * keeps interrupt_call_handlers() from logging "Mask unhandled interrupt" 
+ * and clearing the SGI's enable bit on this core.
+ */
+static enum itr_return cpu_wakeup_sgi_handler(struct itr_handler *h __unused)
+{
+	return ITRR_HANDLED;
+}
+
+static void register_cpu_wakeup_sgi(void)
+{
+	struct itr_chip *chip = interrupt_get_main_chip();
+
+	/* Enabling is left to TF-A, as for the delegated interrupts above. */
+	if (interrupt_create_handler(chip, CPU_WAKEUP_SGI_INT_ID,
+				     cpu_wakeup_sgi_handler, NULL, 0u, NULL))
+		panic("Failed to register CPU wake-up SGI handler");
+}
 #endif
 
 #ifdef CFG_QCOM_SEC_WDOG
@@ -236,6 +259,7 @@ void boot_primary_init_intc(void)
 #else /* CFG_ARM_GICV2 */
 	gic_init(GICC_BASE, GICD_BASE);
 	register_el3_delegated_interrupts(handle_el3_delegated_interrupt);
+	register_cpu_wakeup_sgi();
 #endif
 #ifdef CFG_QCOM_SEC_WDOG
 	if (qcom_sec_wdog_init() != TEE_SUCCESS)
