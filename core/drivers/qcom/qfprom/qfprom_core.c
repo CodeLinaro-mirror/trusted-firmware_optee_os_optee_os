@@ -3,6 +3,7 @@
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
+#include <drivers/qcom/qcom_soc.h>
 #include <drivers/qcom/qfprom.h>
 #include <initcall.h>
 #include <kernel/cache_helpers.h>
@@ -12,6 +13,13 @@
 #include <tmel_auth/tmel_auth.h>
 #include <tmel_fuse/tmefuse_client.h>
 #include <trace.h>
+
+/* OEM MRC state vector layout: activation bits, then revocation bits */
+struct tme_oem_mrc_layout {
+	uint32_t act_bits;
+	uint32_t act_mask;
+	uint32_t rev_mask;
+};
 
 /* Read a row from QFPROM */
 TEE_Result qfprom_read_row(uint32_t row_address, bool corrected,
@@ -120,9 +128,43 @@ TEE_Result qfprom_write_multiple_rows(struct tme_fuse_payload *fuse_rows,
 	return res;
 }
 
+#if defined(CFG_QCOM_TME_OEM_MRC_SOC_HW_VERSION)
+/* Use the 8-bit vectors on SoC revisions that widened the MRC fuse row */
+static TEE_Result get_tme_oem_mrc_layout(struct tme_oem_mrc_layout *layout)
+{
+	TEE_Result res = TEE_SUCCESS;
+	uint32_t version = 0;
+
+	res = qcom_get_soc_hw_version(&version);
+	if (res != TEE_SUCCESS)
+		return res;
+
+	DMSG("SoC HW version %#"PRIx32, version);
+	if (version < CFG_QCOM_TME_OEM_MRC_SOC_HW_VERSION)
+		return TEE_SUCCESS;
+
+	layout->act_bits = TME_OEM_MRC_8BIT_ACTIVATION_VECTOR_BITS;
+	layout->act_mask = TME_OEM_MRC_8BIT_ACTIVATION_VECTOR_MASK;
+	layout->rev_mask = TME_OEM_MRC_8BIT_REVOCATION_VECTOR_MASK;
+
+	return TEE_SUCCESS;
+}
+#else
+static TEE_Result
+get_tme_oem_mrc_layout(struct tme_oem_mrc_layout *layout __unused)
+{
+	return TEE_SUCCESS;
+}
+#endif
+
 /* Write TME OEM MRC state vector fuse */
 TEE_Result qfprom_write_tme_oem_mrc(uint32_t *row_data)
 {
+	struct tme_oem_mrc_layout layout = {
+		.act_bits = TME_OEM_MRC_ACTIVATION_VECTOR_BITS,
+		.act_mask = TME_OEM_MRC_ACTIVATION_VECTOR_MASK,
+		.rev_mask = TME_OEM_MRC_REVOCATION_VECTOR_MASK,
+	};
 	TEE_Result res = TEE_SUCCESS;
 	uint32_t act_vector = 0;
 	uint32_t rev_vector = 0;
@@ -132,10 +174,13 @@ TEE_Result qfprom_write_tme_oem_mrc(uint32_t *row_data)
 		return TEE_ERROR_BAD_PARAMETERS;
 	}
 
+	res = get_tme_oem_mrc_layout(&layout);
+	if (res != TEE_SUCCESS)
+		return res;
+
 	/* Extract activation and revocation vectors from row data */
-	act_vector = row_data[0] & TME_OEM_MRC_ACTIVATION_VECTOR_MASK;
-	rev_vector = (row_data[0] >> TME_OEM_MRC_ACTIVATION_VECTOR_BITS) &
-		     TME_OEM_MRC_REVOCATION_VECTOR_MASK;
+	act_vector = row_data[0] & layout.act_mask;
+	rev_vector = (row_data[0] >> layout.act_bits) & layout.rev_mask;
 
 	/* Fold the hybrid PQC bits into the activation vector's top bits */
 	act_vector |= (row_data[1] & TME_OEM_MRC_HYBRID_STATE_VECTOR_MASK) <<

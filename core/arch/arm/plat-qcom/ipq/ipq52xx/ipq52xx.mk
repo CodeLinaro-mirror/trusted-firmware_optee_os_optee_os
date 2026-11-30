@@ -23,6 +23,10 @@ CFG_IMEM_BASE ?= 0x8600000
 
 #TCSR Base address
 CFG_TCSR_BASE ?=0x1900000
+# TCSR_SOC_HW_VERSION
+CFG_QCOM_TCSR_SOC_HW_VERSION ?= 0x194D000
+# First SoC HW version whose OEM MRC state vector row has 8-bit vectors
+CFG_QCOM_TME_OEM_MRC_SOC_HW_VERSION ?= 0x0102
 
 # DDR memory configuration
 CFG_DRAM0_BASE ?= 0x80000000
