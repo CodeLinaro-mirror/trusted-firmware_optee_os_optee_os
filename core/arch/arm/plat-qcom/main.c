@@ -6,9 +6,11 @@
 #include <config.h>
 #include <console.h>
 #include <drivers/gic.h>
+#include <drivers/qcom/qcom_soc.h>
 #include <drivers/qcom_geni_uart.h>
 #include <kernel/boot.h>
 #include <kernel/misc.h>
+#include <mm/core_memprot.h>
 #include <platform_config.h>
 #include <drivers/qcom_diag_log.h>
 #include <tee/tee_fs.h>
@@ -225,6 +227,32 @@ static TEE_Result plat_console_deinit(void)
 }
 
 boot_final(plat_console_deinit);
+#endif
+
+#if defined(CFG_QCOM_TME_OEM_MRC_SOC_HW_VERSION)
+TEE_Result qcom_get_soc_hw_version(uint32_t *version)
+{
+	struct io_pa_va soc_hw_ver = { .pa = TCSR_SOC_HW_VERSION_ADDR };
+	vaddr_t va = 0;
+
+	if (!version)
+		return TEE_ERROR_BAD_PARAMETERS;
+
+	va = io_pa_or_va_secure(&soc_hw_ver, sizeof(uint32_t));
+	if (!va) {
+		EMSG("Cannot access TCSR_SOC_HW_VERSION");
+		return TEE_ERROR_GENERIC;
+	}
+
+	*version = io_read32(va) & GENMASK_32(15, 0);
+
+	return TEE_SUCCESS;
+}
+#else
+TEE_Result qcom_get_soc_hw_version(uint32_t *version __unused)
+{
+	return TEE_ERROR_NOT_SUPPORTED;
+}
 #endif
 
 /**
